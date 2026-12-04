@@ -38,19 +38,22 @@ export const pages = {
 const views = {
   timer: `
     <section class="timer-view" aria-labelledby="page-title">
-      <div class="timer-intro"><h1 id="page-title">Comece a focar<span>.</span></h1><p>Com foco e determinação, não há objetivo inatingível.</p></div>
-      <div class="timer-workspace">
+      <div class="timer-stage">
+        <div class="timer-intro"><h1 id="page-title">Comece a focar<span>.</span></h1><p>Com foco e determinação, não há objetivo inatingível.</p></div>
         <span id="timer-status" class="pill" role="status" hidden></span>
         <div class="clock-area"><div id="clock" role="timer" aria-label="Tempo do estudo">00:00:00</div></div>
+        <div class="timer-actions"><button id="toggle-timer" class="primary">${icon('play')} Iniciar estudo</button><button id="finish-timer" class="secondary" hidden>${icon('stop')} Encerrar</button></div>
+        <p class="timer-footnote">${icon('check')} Seu tempo continua mesmo se você sair desta página.</p>
+      </div>
+      <aside class="timer-side" aria-label="Configuração do estudo">
         <div class="session-fields">
           <label for="timer-folder">Sessão de estudo</label><div class="select-wrap"><span id="timer-symbol" class="select-symbol">${icon('book')}</span><select id="timer-folder"></select></div>
           <a id="create-first-folder" href="pastas.html" class="empty-folder-link" hidden>Criar minha primeira sessão ${icon('arrow')}</a>
           <details id="subject-details"><summary>Adicionar assunto <span>opcional</span></summary><label for="description" class="sr-only">Assunto do estudo</label><input id="description" maxlength="200" placeholder="O que você vai estudar?"></details>
         </div>
-        <div class="timer-actions"><button id="toggle-timer" class="primary">${icon('play')} Iniciar estudo</button><button id="finish-timer" class="secondary" hidden>${icon('stop')} Encerrar</button></div>
-        <p class="timer-footnote">${icon('check')} Seu tempo continua mesmo se você sair desta página.</p>
-      </div>
-      <div class="today-summary"><span>Seu foco hoje</span><strong id="today-total">0h 00min</strong></div>
+        <div class="today-summary"><span>Seu foco hoje</span><strong id="today-total">0h 00min</strong></div>
+        <a class="timer-side-link" href="estatisticas.html">Ver estatísticas ${icon('arrow')}</a>
+      </aside>
     </section>`,
   history: `
     <section class="content-view" aria-labelledby="page-title">
@@ -73,11 +76,12 @@ const views = {
 export function mountPage(page) {
   document.body.innerHTML = `
     <a class="skip-link" href="#main">Pular para o conteúdo</a>
-    <aside class="sidebar"><a href="index.html" class="brand" aria-label="Ritmo — cronômetro"><svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M19 4h10M24 4v7M36 13l4-4" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="28" r="16" stroke="currentColor" stroke-width="4"/><path d="M21 21.5a1 1 0 0 0-1.5.87v11.26a1 1 0 0 0 1.5.87l9-5.63a1 1 0 0 0 0-1.74Z" fill="currentColor"/></svg><span class="brand-word">ritmo<span class="brand-dot">.</span></span></a><p class="tagline">Faça no seu <em>ritmo.</em></p>
-      <div class="nav-label">MEU ESPAÇO</div><nav aria-label="Navegação principal">${Object.entries(pages).map(([id, item]) => `<a class="nav-link ${id === page ? 'active' : ''}" href="${item.href}" ${id === page ? 'aria-current="page"' : ''}>${icon(item.icon)}<span>${item.label}</span></a>`).join('')}</nav>
-      <a id="active-session" class="active-session" href="index.html" hidden><span id="active-session-label">Sessão em andamento</span><strong id="mini-clock">00:00:00</strong><span>Voltar ao cronômetro ${icon('arrow')}</span></a>
-      <div class="sidebar-bottom"><button id="theme" class="theme-button">${icon('moon')}<span>Modo escuro</span></button><p class="local-note">${icon('check')} Salvo neste navegador</p></div>
-    </aside>
-    <main id="main" tabindex="-1"><header class="topbar"><div class="breadcrumb">Meu espaço <span>/</span> <strong>${pages[page].label}</strong></div><span id="today-label"></span></header>${views[page]}<footer><span class="footer-brand">ritmo.</span></footer></main>
+    <header class="app-header">
+      <a href="index.html" class="brand" aria-label="Ritmo — cronômetro"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">ritmo<span class="brand-dot">.</span></span></a>
+      <nav aria-label="Navegação principal">${Object.entries(pages).map(([id, item], i) => `<a class="nav-link ${id === page ? 'active' : ''}" href="${item.href}" ${id === page ? 'aria-current="page"' : ''}><span class="nav-index" aria-hidden="true">0${i + 1}</span><span>${item.label}</span></a>`).join('')}</nav>
+      <a id="active-session" class="active-session" href="index.html" hidden><span id="active-session-label">Sessão em andamento</span><strong id="mini-clock">00:00:00</strong><span>Voltar ${icon('arrow')}</span></a>
+      <div class="header-tools"><span id="today-label"></span><button id="theme" class="theme-button">${icon('moon')}<span>Modo escuro</span></button></div>
+    </header>
+    <main id="main" tabindex="-1">${views[page]}<footer><p class="tagline">Faça no seu <em>ritmo.</em></p><p class="local-note">${icon('check')} Salvo neste navegador</p></footer></main>
     <dialog id="modal" aria-labelledby="modal-title"><form id="modal-form"><div class="modal-heading"><h2 id="modal-title"></h2><button type="button" id="close-modal" class="icon-button" aria-label="Fechar">${icon('close')}</button></div><div id="modal-fields"></div><p id="form-error" role="alert"></p><div class="modal-actions"><button type="button" id="cancel-modal" class="secondary">Cancelar</button><button id="save-modal" class="primary" type="submit">Salvar</button></div></form></dialog><div id="toast" role="status" hidden></div>`;
 }

@@ -72,7 +72,7 @@ function render() {
   nextExpiry = (state.trash || []).reduce((next, t) => Math.min(next, t.deletedAt + RETENTION), Infinity);
   const dark = state.theme === 'dark';
   document.body.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#18181c' : '#f8f7f5';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0e0e0d' : '#f4f4f1';
   $('#theme').innerHTML = `${icon(dark ? 'sun' : 'moon')}<span>${dark ? 'Modo claro' : 'Modo escuro'}</span>`;
   $('#today-label').textContent = new Intl.DateTimeFormat('pt-BR', {day: 'numeric', month: 'long'}).format(new Date());
   const totals = periodTotals(state.sessions);
