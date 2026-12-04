@@ -92,7 +92,7 @@ test('histórico edita sessão existente e estatísticas refletem o novo tempo',
     input(ui,'#session-duration','01:30:00');input(ui,'#session-description','Revisão');submit(ui);
     saved=ui.state();assert.equal(saved.sessions[0].duration,5400000);assert.equal(saved.sessions[0].description,'Revisão');assert.equal(ui.$('#modal').open,false);
   }finally{ui.close();}
-  const stats=await open('estatisticas.html',saved);try {assert.equal(stats.$('#all-total').textContent,'1h 30min');assert.match(stats.$('#distribution').textContent,/1h 30min/);}finally{stats.close();}
+  const stats=await open('estatisticas.html',saved);try {assert.equal(stats.$('#all-total').textContent,'1h 30min');assert.match(stats.$('#period-summary').textContent,/1h 30min/);}finally{stats.close();}
 });
 
 test('sem pastas desabilita início e oferece navegação para criar uma',async()=>{
