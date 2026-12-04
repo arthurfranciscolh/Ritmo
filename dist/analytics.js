@@ -19,39 +19,68 @@ function parseDay(value) {
 }
 function weekday(day) { return (new Date(day * DAY).getUTCDay() + 6) % 7; }
 
+function ymd(day) { const d = new Date(day * DAY); return [d.getUTCFullYear(), d.getUTCMonth()]; }
+function fromYM(year, month, date = 1) { const u = new Date(0); u.setUTCFullYear(year, month, date); u.setUTCHours(0,0,0,0); return Math.floor(u.getTime() / DAY); }
+// Calendar units (week starts on Monday): first day, last day and neighbour unit starts, all as ordinals.
+function unitStart(scale, day) {
+  const [y,m] = ymd(day);
+  return scale === 'week' ? day - weekday(day) : scale === 'month' ? fromYM(y,m) : fromYM(y,0);
+}
+function unitEnd(scale, start) { return shiftUnit(scale, start, 1) - 1; }
+function shiftUnit(scale, start, step) {
+  const [y,m] = ymd(start);
+  return scale === 'week' ? start + 7*step : scale === 'month' ? fromYM(y,m+step) : fromYM(y+step,0);
+}
+function safeDay(value, fallback) { try { const day = parseDay(value); return day > fallback ? fallback : day; } catch { return fallback; } }
+
 export function analyze(sessions, folders, filters = {}, now = new Date()) {
   const today = ordinal(now), known = new Set(folders.map(f => f.id));
   const entries = sessions.filter(s => known.has(s.folderId) && Number.isFinite(s.duration) && s.duration > 0 && Number.isFinite(Date.parse(s.startedAt)) && Date.parse(s.startedAt) <= now.getTime())
     .map(s => ({...s, day:ordinal(new Date(s.startedAt))}));
-  const period = ['7','30','90','all','custom'].includes(filters.period) ? filters.period : '30';
-  let start, end = today;
-  if (period === 'custom') {
+  const scale = ['week','month','year','all','custom'].includes(filters.scale) ? filters.scale : 'month';
+  const calendarUnit = ['week','month','year'].includes(scale);
+  const firstDay = entries.length ? entries.reduce((min,s) => Math.min(min,s.day),today) : null;
+  let start, end = today, fullEnd, prevStart, prevEnd, partial = false, nav = null;
+  if (scale === 'custom') {
     start = parseDay(filters.from);end = parseDay(filters.to);
     if (start > end) throw Error('A data inicial deve vir antes da data final.');
     if (end > today) throw Error('Escolha uma data final até hoje.');
-  } else if (period === 'all') start = entries.reduce((min,s) => Math.min(min,s.day),today);
-  else start = today - Number(period) + 1;
+  } else if (scale === 'all') start = firstDay ?? today;
+  else {
+    start = unitStart(scale, safeDay(filters.anchor, today));
+    fullEnd = unitEnd(scale, start);end = Math.min(fullEnd, today);partial = end < fullEnd;
+    prevStart = shiftUnit(scale, start, -1);
+    prevEnd = Math.min(prevStart + (end - start), start - 1);
+    const nextStart = fullEnd + 1;
+    nav = {prevAnchor: firstDay !== null && start - 1 >= firstDay ? dayKey(prevStart) : null, nextAnchor: nextStart <= today ? dayKey(nextStart) : null};
+  }
   const length = end - start + 1;
+  if (!calendarUnit) { prevStart = start - length; prevEnd = start - 1; }
   const scoped = entries.filter(s => !filters.folderId || s.folderId === filters.folderId);
   const records = scoped.filter(s => s.day >= start && s.day <= end).sort((a,b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
   const total = records.reduce((sum,s) => sum+s.duration,0);
-  const previousRecords = scoped.filter(s => s.day >= start-length && s.day < start);
-  const previous = period === 'all' ? null : {total:previousRecords.reduce((sum,s) => sum+s.duration,0), count:previousRecords.length, from:dayKey(start-length), to:dayKey(start-1)};
-  const byDay = new Map(), byFolder = new Map();
+  const previousRecords = scale === 'all' ? [] : scoped.filter(s => s.day >= prevStart && s.day <= prevEnd);
+  const previous = scale === 'all' ? null : {total:previousRecords.reduce((sum,s) => sum+s.duration,0), count:previousRecords.length, from:dayKey(prevStart), to:dayKey(prevEnd), partial};
+  const byDay = new Map();
   for (const s of records) {
     const day = byDay.get(s.day) || {day:s.day,key:dayKey(s.day),total:0,count:0};
     day.total += s.duration;day.count++;byDay.set(s.day,day);
-    const group = byFolder.get(s.folderId) || {total:0,count:0};
-    group.total += s.duration;group.count++;byFolder.set(s.folderId,group);
   }
   const getDay = day => byDay.get(day) || {day,key:dayKey(day),total:0,count:0};
   // Bound chart/DOM size even when someone has years of history.
-  const bucketSize = length <= 45 ? 1 : length <= 315 ? 7 : Math.ceil(length / 40);
-  const buckets = Array.from({length:Math.ceil(length/bucketSize)},(_,i) => {
+  let bucketSize = length <= 45 ? 1 : length <= 315 ? 7 : Math.ceil(length / 40), bucketUnit = bucketSize === 1 ? 'day' : 'group', buckets;
+  if (scale === 'year') {
+    bucketUnit = 'month';bucketSize = null;buckets = [];
+    for (let first = start; first <= end; first = shiftUnit('month', first, 1)) {
+      const last = Math.min(end, shiftUnit('month', first, 1) - 1);
+      buckets.push({start:first,end:last,from:dayKey(first),to:dayKey(last),total:0,count:0});
+    }
+  } else buckets = Array.from({length:Math.ceil(length/bucketSize)},(_,i) => {
     const first = start+i*bucketSize, last = Math.min(end,first+bucketSize-1);
     return {start:first,end:last,from:dayKey(first),to:dayKey(last),total:0,count:0};
   });
-  for (const s of records) { const bucket = buckets[Math.floor((s.day-start)/bucketSize)];bucket.total+=s.duration;bucket.count++; }
+  const bucketOf = day => scale === 'year' ? buckets.findIndex(b => day >= b.start && day <= b.end) : Math.floor((day-start)/bucketSize);
+  for (const s of records) { const bucket = buckets[bucketOf(s.day)];bucket.total+=s.duration;bucket.count++; }
   const calendar = Array.from({length:Math.min(length,91)},(_,i) => getDay(Math.max(start,end-90)+i));
   const weekdays = weekdayNames.map((label,index) => {
     const first = start + (index-weekday(start)+7)%7;
@@ -64,13 +93,12 @@ export function analyze(sessions, folders, filters = {}, now = new Date()) {
   let currentStreak=0, cursor=end;
   if (end===today && !byDay.has(cursor)) cursor--;
   while(cursor>=start && byDay.has(cursor)) { currentStreak++;cursor--; }
-  const distribution = folders.filter(f => byFolder.has(f.id)).map(f => ({...f,...byFolder.get(f.id),share:total ? byFolder.get(f.id).total/total*100 : 0})).sort((a,b)=>b.total-a.total || a.name.localeCompare(b.name));
   const bestDay = [...byDay.values()].sort((a,b)=>b.total-a.total || b.day-a.day)[0] || null;
   return {
-    range:{from:dayKey(start),to:dayKey(end),start,end,days:length,period},records,total,count:records.length,
+    range:{from:dayKey(start),to:dayKey(end),start,end,days:length,scale,unitEnd:dayKey(fullEnd ?? end)},records,total,count:records.length,
     dailyAverage:total/length,recordAverage:records.length?total/records.length:0,activeDays:byDay.size,
     consistency:byDay.size/length*100,previous,change:previous?.total ? (total-previous.total)/previous.total*100 : null,
-    days:length<=91?calendar:[],calendar,buckets,bucketSize,weekdays,distribution,longestStreak,currentStreak,bestDay,
+    days:length<=91?calendar:[],calendar,buckets,bucketSize,bucketUnit,nav,weekdays,longestStreak,currentStreak,bestDay,
   };
 }
 
