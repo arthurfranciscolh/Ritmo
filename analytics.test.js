@@ -128,3 +128,19 @@ test('escala desconhecida, anchor inválido ou futuro caem no mês atual',()=>{
     assert.deepEqual([r.range.scale,r.range.from,r.range.to],['month','2026-11-01','2026-11-05']);
   }
 });
+test('resumo agrupa sessão e assunto, unifica grafias e soma o total',()=>{
+  const at=(d,h)=>new Date(2026,10,d,h).toISOString();
+  const recs=[
+    {...record(1,30),description:' álgebra ',startedAt:at(1,9)},
+    {...record(2,60),description:'Álgebra',startedAt:at(2,9)},
+    {...record(3,15),description:'',startedAt:at(3,9)},
+    {...record(3,90,'code'),description:'Testes',startedAt:at(3,10)},
+    {...record(3,10,'ghost'),description:'x',startedAt:at(3,11)},
+  ];
+  const s=analytics.summarize(recs,folders);
+  assert.deepEqual(s.map(f=>[f.id,f.total,f.count]),[['math',105*60000,3],['code',90*60000,1]]);
+  assert.deepEqual(s[0].subjects.map(x=>[x.name,x.total,x.count]),[['Álgebra',90*60000,2],['Sem assunto',15*60000,1]]);
+  assert.equal(Math.round(s[0].share*10)/10,53.8);
+  assert.equal(s.reduce((a,f)=>a+f.total,0),195*60000);
+  assert.deepEqual(analytics.summarize([],folders),[]);
+});

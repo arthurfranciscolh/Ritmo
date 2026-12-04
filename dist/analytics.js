@@ -113,3 +113,21 @@ export function toCSV(records, folders) {
     ...records.map(s => [names.get(s.folderId) || '',s.description,s.startedAt,localDayKey(new Date(s.startedAt)),Math.round(s.duration/1000),(s.duration/60000).toFixed(2).replace('.',',')])];
   return '\uFEFF'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
 }
+
+// Session → subject breakdown of the given records; subjects merge ignoring case and surrounding spaces.
+export function summarize(records, folders) {
+  const groups = new Map(folders.map(f => [f.id, {id:f.id,name:f.name,color:f.color,total:0,count:0,share:0,subjects:new Map()}]));
+  let total = 0;
+  for (const s of records) {
+    const group = groups.get(s.folderId);if (!group) continue;
+    const text = String(s.description || '').trim(), key = text.toLocaleLowerCase('pt-BR');
+    const subject = group.subjects.get(key) || {name:text || 'Sem assunto',total:0,count:0,latest:-Infinity};
+    const time = Date.parse(s.startedAt);
+    if (time > subject.latest) { subject.latest = time;subject.name = text || 'Sem assunto'; }
+    subject.total += s.duration;subject.count++;group.subjects.set(key,subject);
+    group.total += s.duration;group.count++;total += s.duration;
+  }
+  const byTime = (a,b) => b.total-a.total || a.name.localeCompare(b.name,'pt-BR');
+  return [...groups.values()].filter(g => g.count).map(g => ({...g,share:total ? g.total/total*100 : 0,
+    subjects:[...g.subjects.values()].map(({name,total,count}) => ({name,total,count})).sort(byTime)})).sort(byTime);
+}
