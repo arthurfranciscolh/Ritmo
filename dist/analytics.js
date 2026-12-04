@@ -50,7 +50,7 @@ export function analyze(sessions, folders, filters = {}, now = new Date()) {
     start = unitStart(scale, safeDay(filters.anchor, today));
     fullEnd = unitEnd(scale, start);end = Math.min(fullEnd, today);partial = end < fullEnd;
     prevStart = shiftUnit(scale, start, -1);
-    prevEnd = Math.min(prevStart + (end - start), start - 1);
+    prevEnd = partial ? Math.min(prevStart + (end - start), start - 1) : start - 1;
     const nextStart = fullEnd + 1;
     nav = {prevAnchor: firstDay !== null && start - 1 >= firstDay ? dayKey(prevStart) : null, nextAnchor: nextStart <= today ? dayKey(nextStart) : null};
   }

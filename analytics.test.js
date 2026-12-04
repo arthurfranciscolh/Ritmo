@@ -144,3 +144,11 @@ test('resumo agrupa sessão e assunto, unifica grafias e soma o total',()=>{
   assert.equal(s.reduce((a,f)=>a+f.total,0),195*60000);
   assert.deepEqual(analytics.summarize([],folders),[]);
 });
+test('mês e ano completos comparam com a unidade anterior inteira mesmo quando ela é mais longa',()=>{
+  const apr=analytics.analyze([],folders,{scale:'month',anchor:'2026-04-10'},now);
+  assert.deepEqual([apr.previous.from,apr.previous.to,apr.previous.partial],['2026-03-01','2026-03-31',false]);
+  const feb=analytics.analyze([],folders,{scale:'month',anchor:'2026-02-10'},now);
+  assert.deepEqual([feb.previous.from,feb.previous.to],['2026-01-01','2026-01-31']);
+  const y=analytics.analyze([],folders,{scale:'year',anchor:'2025-06-01'},now);
+  assert.deepEqual([y.previous.from,y.previous.to],['2024-01-01','2024-12-31']);
+});
