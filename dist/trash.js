@@ -50,3 +50,9 @@ export function restoreItem(state, id, now = Date.now()) {
   state.trash = state.trash.filter(t => t.id !== id);
   return true;
 }
+
+export function purgeItem(state, id) {
+  const before = (state.trash || []).length;
+  state.trash = (state.trash || []).filter(t => t.id !== id);
+  return state.trash.length !== before;
+}

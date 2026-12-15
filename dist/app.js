@@ -1,6 +1,6 @@
 import {elapsed, clock, duration, periodTotals, validState, recordDay, localKey} from './core.js';
 import {mountPage, pages, icon} from './views.js';
-import {RETENTION, pruneTrash, deleteRecord, deleteGroup, restoreItem} from './trash.js';
+import {RETENTION, pruneTrash, deleteRecord, deleteGroup, restoreItem, purgeItem} from './trash.js';
 import {iconChoices, emojiChoices, parseEmoji, validSymbol} from './symbols.js';
 import {createDashboard} from './dashboard.js';
 import {localDayKey} from './analytics.js';
@@ -141,8 +141,9 @@ function renderTrash() {
     const expires = new Date(item.deletedAt + RETENTION);
     const remaining = Math.ceil((expires.getTime() - Date.now()) / 86400000);
     const record = item.sessions[0];
-    const detail = item.kind === 'group' ? `Sessão · ${item.sessions.length} ${item.sessions.length === 1 ? 'registro' : 'registros'}` : `${record.description || 'Registro de estudo'} · ${clock(record.duration)} · ${new Date(record.startedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`;
-    return `<article class="trash-item">${symbolMarkup(item.folder)}<div class="trash-description"><h3>${escape(item.folder.name)}</h3><p>${escape(detail)}</p><small>Expira em ${remaining} ${remaining === 1 ? 'dia' : 'dias'} · <time datetime="${expires.toISOString()}">${expires.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</time></small></div><button class="secondary" data-restore="${escape(item.id)}" aria-label="Restaurar ${escape(item.folder.name)}">${icon('restore')} Restaurar</button></article>`;
+    const detail = item.kind === 'group' ? `Sessão · ${item.sessions.length} ${item.sessions.length === 1 ? 'registro' : 'registros'}` : `${record.description ? `${item.folder.name} · ` : ''}${clock(record.duration)} · ${new Date(record.startedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`;
+    const deleted = new Date(item.deletedAt).toLocaleDateString('pt-BR', {day:'numeric', month:'short'});
+    return `<article class="trash-item">${symbolMarkup(item.folder)}<div class="trash-description"><h3>${escape(item.kind === 'group' ? item.folder.name : record.description || item.folder.name)}</h3><p>${escape(detail)}</p><small>Excluído em ${escape(deleted)} · expira em ${remaining} ${remaining === 1 ? 'dia' : 'dias'}</small></div><div class="trash-actions"><button class="secondary" data-restore="${escape(item.id)}" aria-label="Restaurar ${escape(item.folder.name)}">Restaurar</button><button class="text-button danger" data-purge="${escape(item.id)}" aria-label="Excluir para sempre ${escape(item.folder.name)}">Excluir para sempre</button></div></article>`;
   }).join('');
 }
 function tick() {
@@ -219,26 +220,42 @@ if (page === 'timer') {
 }
 $('#theme').onclick = () => change(() => state.theme = state.theme === 'dark' ? 'light' : 'dark');
 if (page === 'history') {
+  const trashDialog = $('#trash-dialog');
   $('#toggle-trash').onclick = () => {
-    const open = $('#trash-panel').hidden;
-    $('#trash-panel').hidden = !open;
-    $('#toggle-trash').setAttribute('aria-expanded', String(open));
     render();
+    trashDialog.showModal();
+    $('#toggle-trash').setAttribute('aria-expanded', 'true');
   };
+  $('#close-trash').onclick = () => trashDialog.close();
+  trashDialog.addEventListener('close', () => {
+    $('#toggle-trash').setAttribute('aria-expanded', 'false');
+    $('#toggle-trash').focus();
+  });
+  // Clique no fundo escurecido (fora do conteúdo) fecha a lixeira.
+  trashDialog.addEventListener('click', e => { if (e.target === trashDialog) trashDialog.close(); });
   $('#trash-list').onclick = e => {
-    const button = e.target.closest('[data-restore]');
-    if (!button) return;
-    let restored = false;
-    if (change(() => { restored = restoreItem(state, button.dataset.restore); })) {
-      toast(restored ? 'Item restaurado. O tempo voltou aos seus totais.' : 'O prazo de 15 dias deste item terminou.');
-      (document.querySelector('[data-restore]') || $('#toggle-trash')).focus();
+    const restore = e.target.closest('[data-restore]'), purge = e.target.closest('[data-purge]');
+    if (restore) {
+      let restored = false;
+      if (change(() => { restored = restoreItem(state, restore.dataset.restore); })) {
+        toast(restored ? 'Item restaurado. O tempo voltou aos seus totais.' : 'O prazo de 15 dias deste item terminou.');
+        (document.querySelector('[data-restore]') || $('#close-trash')).focus();
+      }
+    }
+    if (purge) {
+      const id = purge.dataset.purge;
+      modal('Excluir para sempre?', '<p>Este item será apagado definitivamente e não poderá ser restaurado.</p>', () => {
+        const saved = change(() => purgeItem(state, id));
+        if (saved) toast('Item excluído para sempre.');
+        return saved;
+      }, 'Excluir para sempre');
     }
   };
   $('#history-filter').onchange = () => { limit = 10; renderHistory(); };
   createHistoryCalendar(() => { limit = 10; renderHistory(); });
   $('#show-more').onclick = () => { limit += 10; renderHistory(); };
 }
-function modal(title,html,callback,save='Salvar'){ $('#modal-title').textContent=title;$('#modal-fields').innerHTML=html;$('#form-error').textContent='';$('#save-modal').textContent=save;$('#save-modal').classList.toggle('danger',save==='Excluir');submitModal=callback;$('#modal').showModal();}
+function modal(title,html,callback,save='Salvar'){ $('#modal-title').textContent=title;$('#modal-fields').innerHTML=html;$('#form-error').textContent='';$('#save-modal').textContent=save;$('#save-modal').classList.toggle('danger',save==='Excluir'||save==='Excluir para sempre');submitModal=callback;$('#modal').showModal();}
 $('#modal-form').onsubmit=e=>{e.preventDefault();try{if(submitModal()!==false)$('#modal').close();}catch(error){$('#form-error').textContent=error.message;}};
 $('#close-modal').onclick=$('#cancel-modal').onclick=()=>$('#modal').close();
 function editFolder(id) {

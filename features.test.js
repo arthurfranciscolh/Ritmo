@@ -83,3 +83,19 @@ test('emoji aceita Unicode, entidades e sequências compostas sem interpretar HT
   }
   for(const input of ['<img src=x>','texto','🚀🧠','U+110000','U+D800','123','']) assert.equal(symbols.parseEmoji(input),null,input);
 });
+
+test('excluir para sempre remove só o item indicado da lixeira', () => {
+  const state = base();
+  trash.deleteRecord(state, 'a', now); trash.deleteRecord(state, 'b', now);
+  const [first, second] = state.trash;
+  assert.equal(trash.purgeItem(state, first.id), true);
+  assert.deepEqual(state.trash.map(t => t.id), [second.id]);
+  assert.equal(trash.purgeItem(state, 'missing'), false);
+  assert.equal(state.sessions.length, 0);
+});
+test('restaurar preserva o dia escolhido do registro', () => {
+  const state = base(); state.sessions[0].day = '2026-11-05';
+  trash.deleteRecord(state, 'a', now);
+  trash.restoreItem(state, state.trash[0].id, now);
+  assert.equal(state.sessions.find(s => s.id === 'a').day, '2026-11-05');
+});

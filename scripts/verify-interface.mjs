@@ -20,7 +20,7 @@ async function open(file='index.html', data=base()) {
   w.setInterval=fn=>{tick=fn;return 1;};
   w.Date.now=()=>time;
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
-  w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  w.HTMLDialogElement.prototype.close=function(){if(!this.open)return;this.open=false;this.dispatchEvent(new w.Event('close'));};
   if(data!==null) w.localStorage.setItem(key,typeof data==='string'?data:JSON.stringify(data));
   const cache = new Map();
   async function load(url) {
@@ -143,6 +143,38 @@ test('voltar à página fecha editores vinculados ao estado antigo',async()=>{
     assert.equal(ui.$('#modal').open,false);
     ui.$('[data-edit-folder]').click();input(ui,'#folder-name','Álgebra');submit(ui);
     assert.equal(ui.state().folders[0].name,'Álgebra');
+  }finally{ui.close();}
+});
+
+function withTrash(){const state=base();const at=Date.now()-86400000;state.trash=[
+  {id:'t1',kind:'record',deletedAt:at,folder:state.folders[0],sessions:[{id:'r1',folderId:'math',description:'Álgebra',duration:60000,startedAt:new Date(at).toISOString()}]},
+  {id:'t2',kind:'record',deletedAt:at,folder:state.folders[0],sessions:[{id:'r2',folderId:'math',description:'Funções',duration:60000,startedAt:new Date(at).toISOString()}]}];return state;}
+
+test('lixeira abre em modal com restaurar e excluir para sempre',async()=>{
+  const ui=await open('historico.html',withTrash());try {
+    assert.equal(ui.$('#trash-dialog').open,false);
+    ui.$('#toggle-trash').click();
+    assert.equal(ui.$('#trash-dialog').open,true);assert.equal(ui.$('#toggle-trash').getAttribute('aria-expanded'),'true');
+    assert.equal(ui.$$('#trash-list [data-restore]').length,2);assert.equal(ui.$$('#trash-list [data-purge]').length,2);
+    assert.match(ui.$('#trash-dialog').textContent,/O que você exclui fica aqui por 15 dias/);
+    ui.$('[data-purge="t1"]').click();
+    assert.equal(ui.$('#modal').open,true);assert.equal(ui.$('#save-modal').textContent,'Excluir para sempre');
+    submit(ui);
+    assert.deepEqual(ui.state().trash.map(t=>t.id),['t2']);assert.equal(ui.state().sessions.length,0);
+    assert.equal(ui.$('#trash-dialog').open,true);assert.equal(ui.$$('#trash-list [data-purge]').length,1);
+    ui.$('[data-restore="t2"]').click();
+    assert.equal(ui.state().trash.length,0);assert.equal(ui.state().sessions.length,1);
+    assert.equal(ui.$('#empty-trash').hidden,false);
+    ui.$('#close-trash').click();
+    assert.equal(ui.$('#trash-dialog').open,false);assert.equal(ui.$('#toggle-trash').getAttribute('aria-expanded'),'false');
+    assert.equal(ui.w.document.activeElement,ui.$('#toggle-trash'));
+  }finally{ui.close();}
+});
+
+test('cancelar exclusão definitiva mantém o item',async()=>{
+  const ui=await open('historico.html',withTrash());try {
+    ui.$('#toggle-trash').click();ui.$('[data-purge="t1"]').click();ui.$('#cancel-modal').click();
+    assert.equal(ui.state().trash?.length ?? 2,2);assert.equal(ui.$('#trash-dialog').open,true);
   }finally{ui.close();}
 });
 
