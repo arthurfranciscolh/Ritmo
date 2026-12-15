@@ -162,6 +162,30 @@ test('abas Sessões e Matérias, frase e vocabulário de matéria',async()=>{
   }finally{folders.close();}
 });
 
+test('cabeçalhos e explicação das estatísticas usam matéria e o dia escolhido',async()=>{
+  for(const file of ['historico.html','estatisticas.html']){const ui=await open(file);try {
+    assert.doesNotMatch(ui.$$('main th').map(th=>th.textContent).join(' '),/SESSÃO/i);
+    if(file==='estatisticas.html')assert.doesNotMatch(ui.$('main').textContent,/pertence à sua data de início/);
+  }finally{ui.close();}}
+});
+
+test('estatísticas mostram a data real de início de um estudo guardado no dia seguinte',async()=>{
+  const start=new Date(Date.now());start.setDate(start.getDate()-1);start.setHours(23,0,0,0);
+  const state=base();state.sessions=[{id:'one',folderId:'math',description:'Noite',duration:2*3600000,startedAt:start.toISOString(),day:dayKeyOf(new Date(Date.now()))}];
+  const ui=await open('estatisticas.html',state);try {
+    const row=ui.$('#stats-records tr').textContent;
+    assert.ok(row.includes(start.toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'})),row);
+  }finally{ui.close();}
+});
+
+test('edição não oferece guardar em um dia futuro',async()=>{
+  const state=base();state.sessions=[{id:'one',folderId:'math',description:'',duration:60000,startedAt:new Date(Date.now()-3600000).toISOString()}];
+  const ui=await open('historico.html',state);try {
+    ui.$('[data-edit-session]').click();input(ui,'#session-duration','48:00:00');
+    assert.equal(ui.$$('input[name="record-day"]').length,0);
+  }finally{ui.close();}
+});
+
 function withTrash(){const state=base();const at=Date.now()-86400000;state.trash=[
   {id:'t1',kind:'record',deletedAt:at,folder:state.folders[0],sessions:[{id:'r1',folderId:'math',description:'Álgebra',duration:60000,startedAt:new Date(at).toISOString()}]},
   {id:'t2',kind:'record',deletedAt:at,folder:state.folders[0],sessions:[{id:'r2',folderId:'math',description:'Funções',duration:60000,startedAt:new Date(at).toISOString()}]}];return state;}

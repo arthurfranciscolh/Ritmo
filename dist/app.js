@@ -335,13 +335,18 @@ if ($('#sessions')) $('#sessions').onclick = e => {
       const {ms, date} = readEdit();
       if (!Number.isFinite(ms) || ms < 1000 || !Number.isFinite(date.getTime())) throw Error('Informe uma data e duração válidas, de pelo menos um segundo.');
       if (date > Date.now()) throw Error('O estudo não pode começar no futuro.');
-      const choice = dayChoice(date.toISOString(), date.getTime() + ms);
+      const choice = editDayChoice(date, ms);
       const picked = document.querySelector('input[name="record-day"]:checked')?.value;
       return change(() => {
         const record = Object.assign(state.sessions.find(x => x.id === s.id), {folderId:$('#session-folder').value,description:$('#session-description').value.trim(),startedAt:date.toISOString(),duration:ms});
         if (choice && picked === choice[1]) record.day = picked; else delete record.day;
       });
     });
+    // Na edição, o dia de término só é oferecido se não estiver no futuro.
+    function editDayChoice(date, ms) {
+      const choice = dayChoice(date.toISOString(), date.getTime() + ms);
+      return choice && choice[1] <= localKey(new Date(Date.now())) ? choice : null;
+    }
     function readEdit() {
       const parts = $('#session-duration').value.split(':').map(Number);
       return {ms: (parts[0]*3600+parts[1]*60+parts[2])*1000, date: new Date($('#session-date').value)};
@@ -349,7 +354,7 @@ if ($('#sessions')) $('#sessions').onclick = e => {
     function updateDay() {
       const {ms, date} = readEdit();
       const current = document.querySelector('input[name="record-day"]:checked')?.value || recordDay(s);
-      const choice = Number.isFinite(ms) && ms > 0 && Number.isFinite(date.getTime()) ? dayChoice(date.toISOString(), date.getTime() + ms) : null;
+      const choice = Number.isFinite(ms) && ms > 0 && Number.isFinite(date.getTime()) ? editDayChoice(date, ms) : null;
       $('#session-day').innerHTML = choice ? dayRadios(choice, choice.includes(current) ? current : choice[0]) : '';
     }
     $('#session-duration').oninput = $('#session-date').oninput = updateDay;
