@@ -1,3 +1,4 @@
+import {recordDay} from './core.js';
 const DAY = 86400000;
 const weekdayNames = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 
@@ -10,6 +11,8 @@ function ordinal(date) {
 }
 export function dayKey(day) { return new Date(day * DAY).toISOString().slice(0,10); }
 export function localDayKey(date = new Date()) { return dayKey(ordinal(date)); }
+// Registros vindos de analyze() carregam o dia como ordinal; os brutos, como texto opcional.
+export function entryDayKey(s) { return typeof s.day === 'number' ? dayKey(s.day) : recordDay(s); }
 function parseDay(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) throw Error('Informe as duas datas do período.');
   const [year,month,day] = value.split('-').map(Number);
@@ -36,7 +39,7 @@ function safeDay(value, fallback) { try { const day = parseDay(value); return da
 export function analyze(sessions, folders, filters = {}, now = new Date()) {
   const today = ordinal(now), known = new Set(folders.map(f => f.id));
   const entries = sessions.filter(s => known.has(s.folderId) && Number.isFinite(s.duration) && s.duration > 0 && Number.isFinite(Date.parse(s.startedAt)) && Date.parse(s.startedAt) <= now.getTime())
-    .map(s => ({...s, day:ordinal(new Date(s.startedAt))}));
+    .map(s => ({...s, day:parseDay(recordDay(s))}));
   const scale = ['week','month','year','all','custom'].includes(filters.scale) ? filters.scale : 'month';
   const calendarUnit = ['week','month','year'].includes(scale);
   const firstDay = entries.length ? entries.reduce((min,s) => Math.min(min,s.day),today) : null;
@@ -110,7 +113,7 @@ export function toCSV(records, folders) {
     return `"${text.replaceAll('"','""')}"`;
   };
   const rows = [['Sessão','Assunto','Início (ISO com fuso UTC)','Data local','Duração (segundos)','Duração (minutos)'],
-    ...records.map(s => [names.get(s.folderId) || '',s.description,s.startedAt,localDayKey(new Date(s.startedAt)),Math.round(s.duration/1000),(s.duration/60000).toFixed(2).replace('.',',')])];
+    ...records.map(s => [names.get(s.folderId) || '',s.description,s.startedAt,entryDayKey(s),Math.round(s.duration/1000),(s.duration/60000).toFixed(2).replace('.',',')])];
   return '\uFEFF'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
 }
 

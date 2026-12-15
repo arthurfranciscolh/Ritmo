@@ -1,4 +1,4 @@
-import {analyze, dayKey, localDayKey, summarize, toCSV} from './analytics.js';
+import {analyze, dayKey, localDayKey, summarize, toCSV, entryDayKey} from './analytics.js';
 import {clock, duration} from './core.js';
 
 export const statsMarkup = `
@@ -68,7 +68,7 @@ export function createDashboard(getState) {
     $('#clear-detail').hidden=!selected;
     $('#reset-stats').hidden=isDefault();
     renderSummary(records);
-    $('#stats-records').innerHTML=records.slice(0,limit).map(s=>`<tr><td><span class="record-name"><i class="color-dot" style="background:${groups.get(s.folderId).color}"></i>${escape(groups.get(s.folderId).name)}</span><small>${escape(s.description || 'Sem assunto')}</small></td><td>${dateLabel(localDayKey(new Date(s.startedAt)),true)}<small>${new Date(s.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></td><td>${clock(s.duration)}</td></tr>`).join('');
+    $('#stats-records').innerHTML=records.slice(0,limit).map(s=>`<tr><td><span class="record-name"><i class="color-dot" style="background:${groups.get(s.folderId).color}"></i>${escape(groups.get(s.folderId).name)}</span><small>${escape(s.description || 'Sem assunto')}</small></td><td>${dateLabel(entryDayKey(s),true)}<small>${new Date(s.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></td><td>${clock(s.duration)}</td></tr>`).join('');
     $('#stats-records-empty').hidden=records.length>0;
     $('#stats-more').hidden=records.length<=limit;
     $('#export-stats').disabled=!records.length;

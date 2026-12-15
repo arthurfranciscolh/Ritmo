@@ -152,3 +152,13 @@ test('mês e ano completos comparam com a unidade anterior inteira mesmo quando 
   const y=analytics.analyze([],folders,{scale:'year',anchor:'2025-06-01'},now);
   assert.deepEqual([y.previous.from,y.previous.to],['2024-01-01','2024-12-31']);
 });
+test('estatísticas agrupam pelo dia escolhido do registro',()=>{
+  const s={id:'x',folderId:'math',description:'',duration:2*hour,startedAt:new Date(2026,10,3,23).toISOString(),day:'2026-11-04'};
+  assert.equal(analytics.analyze([s],folders,{scale:'custom',from:'2026-11-04',to:'2026-11-04'},now).total,2*hour);
+  assert.equal(analytics.analyze([s],folders,{scale:'custom',from:'2026-11-03',to:'2026-11-03'},now).total,0);
+});
+test('CSV usa o dia escolhido do registro',()=>{
+  const s={id:'x',folderId:'math',description:'',duration:2*hour,startedAt:new Date(2026,10,3,23).toISOString(),day:'2026-11-04'};
+  const result=analytics.analyze([s],folders,{scale:'custom',from:'2026-11-04',to:'2026-11-04'},now);
+  assert.match(analytics.toCSV(result.records,folders),/;"2026-11-04";/);
+});

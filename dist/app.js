@@ -1,4 +1,4 @@
-import {elapsed, clock, duration, periodTotals, validState} from './core.js';
+import {elapsed, clock, duration, periodTotals, validState, recordDay} from './core.js';
 import {mountPage, pages, icon} from './views.js';
 import {RETENTION, pruneTrash, deleteRecord, deleteGroup, restoreItem} from './trash.js';
 import {iconChoices, emojiChoices, parseEmoji, validSymbol} from './symbols.js';
@@ -104,7 +104,7 @@ function renderFolders() {
 function renderHistory() {
   const filter = $('#history-filter').value;
   const selectedDate = $('#history-date').value;
-  const sessions = state.sessions.filter(s => (!filter || s.folderId === filter) && (!selectedDate || localDayKey(new Date(s.startedAt)) === selectedDate)).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  const sessions = state.sessions.filter(s => (!filter || s.folderId === filter) && (!selectedDate || recordDay(s) === selectedDate)).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
   const formattedDate = selectedDate.split('-').reverse().join('/');
   const dateLabel = selectedDate ? (selectedDate === localDayKey(new Date()) ? 'Hoje' : formattedDate) : 'Todas as datas';
   $('#history-date-label').textContent = dateLabel;
