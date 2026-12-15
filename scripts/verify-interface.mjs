@@ -145,3 +145,47 @@ test('voltar à página fecha editores vinculados ao estado antigo',async()=>{
     assert.equal(ui.state().folders[0].name,'Álgebra');
   }finally{ui.close();}
 });
+
+const dayKeyOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function overnight(daysBack=1){const start=new Date(Date.now());start.setDate(start.getDate()-daysBack);start.setHours(23,0,0,0);const state=base();state.active={folderId:'math',description:'',startedAt:start.toISOString(),accumulated:Date.now()-start.getTime(),runningSince:null};return {state,start};}
+
+test('encerrar após virar o dia pergunta o dia e grava a escolha',async()=>{
+  for(const pickEnd of [true,false]){
+    const {state,start}=overnight();const ui=await open('index.html',state);try {
+      ui.$('#finish-timer').click();
+      assert.equal(ui.$('#modal').open,true);
+      const radios=ui.$$('input[name="record-day"]');assert.equal(radios.length,2);assert.equal(radios[0].checked,true);
+      assert.equal(radios[0].value,dayKeyOf(start));assert.equal(radios[1].value,dayKeyOf(new Date(Date.now())));
+      if(pickEnd)radios[1].checked=true;
+      submit(ui);
+      const saved=ui.state();assert.equal(saved.active,null);assert.equal(saved.sessions.length,1);
+      assert.equal(saved.sessions[0].day,pickEnd?dayKeyOf(new Date(Date.now())):undefined);
+    }finally{ui.close();}
+  }
+});
+
+test('cancelar a escolha do dia mantém o cronômetro',async()=>{
+  const {state}=overnight();const ui=await open('index.html',state);try {
+    ui.$('#finish-timer').click();ui.$('#cancel-modal').click();
+    assert.ok(ui.state().active);assert.equal(ui.state().sessions.length,0);
+  }finally{ui.close();}
+});
+
+test('estudo que atravessa duas meias-noites oferece só início e término',async()=>{
+  const {state}=overnight(2);const ui=await open('index.html',state);try {
+    ui.$('#finish-timer').click();assert.equal(ui.$$('input[name="record-day"]').length,2);
+  }finally{ui.close();}
+});
+
+test('editar registro mostra escolha do dia e remove day quando não vira mais o dia',async()=>{
+  const start=new Date(Date.now());start.setDate(start.getDate()-1);start.setHours(23,0,0,0);
+  const end=new Date(start.getTime()+2*3600000);
+  const state=base();state.sessions=[{id:'one',folderId:'math',description:'',duration:2*3600000,startedAt:start.toISOString(),day:dayKeyOf(end)}];
+  const ui=await open('historico.html',state);try {
+    ui.$('[data-edit-session]').click();
+    const radios=ui.$$('input[name="record-day"]');assert.equal(radios.length,2);assert.equal(radios[1].checked,true);
+    input(ui,'#session-duration','00:30:00');
+    assert.equal(ui.$$('input[name="record-day"]').length,0);
+    submit(ui);assert.equal(ui.state().sessions[0].day,undefined);assert.equal(ui.state().sessions[0].duration,1800000);
+  }finally{ui.close();}
+});

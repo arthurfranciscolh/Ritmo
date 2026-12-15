@@ -246,6 +246,12 @@ input { caret-color: var(--accent); }
 .emoji-input-row input { min-width: 0; }
 .emoji-preview { display: grid; place-items: center; width: 48px; min-width: 48px; height: 48px; border: 2px solid var(--rule); color: var(--preview-color, var(--accent)); background: color-mix(in srgb, var(--preview-color, var(--accent)) 15%, var(--panel)); }
 #modal-fields .field-help { font-size: 13px; margin-top: 8px; line-height: 1.6; }
+.day-choice { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; display: grid; gap: 8px; }
+.day-choice legend { font: 500 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; padding: 0; }
+#modal-fields .day-option { margin: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid var(--line); cursor: pointer; font: 500 15px var(--sans); color: var(--ink); text-transform: none; letter-spacing: 0; }
+#modal-fields .day-option span { margin-left: auto; font-family: var(--mono); color: var(--muted); }
+#modal-fields .day-option:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+.day-option input { accent-color: var(--accent); margin: 0; }
 #modal-fields .field-error { color: var(--danger); font-size: 13px; margin-top: 5px; }
 #remove-folder { margin-top: 16px; }
 .count-badge { display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; padding-inline: 6px; background: var(--accent); color: var(--button-ink); font: 500 12px var(--mono); }

@@ -1,4 +1,4 @@
-import {elapsed, clock, duration, periodTotals, validState, recordDay} from './core.js';
+import {elapsed, clock, duration, periodTotals, validState, recordDay, localKey} from './core.js';
 import {mountPage, pages, icon} from './views.js';
 import {RETENTION, pruneTrash, deleteRecord, deleteGroup, restoreItem} from './trash.js';
 import {iconChoices, emojiChoices, parseEmoji, validSymbol} from './symbols.js';
@@ -57,6 +57,15 @@ function change(fn) {
   if (!persist()) { state = before; render(); return false; }
   render();
   return true;
+}
+// Dias de início e término de um estudo; null quando não atravessa a meia-noite.
+function dayChoice(startIso, endMs) {
+  const start = localKey(new Date(startIso)), end = localKey(new Date(endMs));
+  return start === end ? null : [start, end];
+}
+const shortDay = key => key.split('-').reverse().slice(0, 2).join('/');
+function dayRadios([start, end], checked) {
+  return `<fieldset class="day-choice"><legend>Guardar no dia</legend>${[[start,'Dia de início'],[end,'Dia de término']].map(([value,label]) => `<label class="day-option"><input type="radio" name="record-day" value="${value}" ${value === checked ? 'checked' : ''}> ${label} <span>${shortDay(value)}</span></label>`).join('')}</fieldset>`;
 }
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const folder = id => state.folders.find(f => f.id === id);
@@ -173,14 +182,28 @@ if (page === 'timer') {
     if (!state.active) return;
     const ms = elapsed(state.active);
     if (ms < 1000) { toast('Estude por pelo menos um segundo para salvar a sessão.'); return; }
-    if (change(() => {
+    const choice = dayChoice(state.active.startedAt, Date.now());
+    if (!choice) { saveActive(); return; }
+    modal('Em qual dia guardar?', `<p>Este estudo começou em <strong>${shortDay(choice[0])}</strong> e terminou em <strong>${shortDay(choice[1])}</strong>. Escolha em qual dia ele deve aparecer.</p>${dayRadios(choice, choice[0])}`, () => {
+      const picked = document.querySelector('input[name="record-day"]:checked')?.value;
+      return saveActive(picked === choice[1] ? picked : undefined);
+    }, 'Salvar');
+  };
+  function saveActive(day) {
+    if (!state.active) return false;
+    const ms = elapsed(state.active);
+    const saved = change(() => {
       const active = state.active;
-      state.sessions.push({id: crypto.randomUUID(), folderId: active.folderId, description: active.description, startedAt: active.startedAt, duration: ms});
+      const record = {id: crypto.randomUUID(), folderId: active.folderId, description: active.description, startedAt: active.startedAt, duration: ms};
+      if (day) record.day = day;
+      state.sessions.push(record);
       state.selected = active.folderId;
       state.active = null;
       state.draft = '';
-    })) { $('#subject-details').open = false; toast('Estudo salvo no histórico. Bom estudo!'); }
-  };
+    });
+    if (saved) { $('#subject-details').open = false; toast('Estudo salvo no histórico. Bom estudo!'); }
+    return saved;
+  }
   $('#description').addEventListener('input', () => {
     if (state.active) {
       const previous = state.active.description;
@@ -291,13 +314,29 @@ if ($('#sessions')) $('#sessions').onclick = e => {
   const edit = e.target.closest('[data-edit-session]'), remove = e.target.closest('[data-delete-session]');
   if (edit) {
     const s = state.sessions.find(x => x.id === edit.dataset.editSession);
-    modal('Editar registro', `<label for="session-folder">Sessão</label><select id="session-folder">${options(s.folderId)}</select><label for="session-description">Assunto (opcional)</label><input id="session-description" maxlength="200" value="${escape(s.description)}"><label for="session-date">Data e hora de início</label><input type="datetime-local" id="session-date" required value="${localDateValue(s.startedAt)}"><label for="session-duration">Duração (horas:minutos:segundos)</label><input id="session-duration" required value="${clock(s.duration)}" pattern="[0-9]+:[0-5][0-9]:[0-5][0-9]" placeholder="01:30:00">`, () => {
-      const parts = $('#session-duration').value.split(':').map(Number), ms = (parts[0]*3600+parts[1]*60+parts[2])*1000;
-      const date = new Date($('#session-date').value);
+    modal('Editar registro', `<label for="session-folder">Sessão</label><select id="session-folder">${options(s.folderId)}</select><label for="session-description">Assunto (opcional)</label><input id="session-description" maxlength="200" value="${escape(s.description)}"><label for="session-date">Data e hora de início</label><input type="datetime-local" id="session-date" required value="${localDateValue(s.startedAt)}"><label for="session-duration">Duração (horas:minutos:segundos)</label><input id="session-duration" required value="${clock(s.duration)}" pattern="[0-9]+:[0-5][0-9]:[0-5][0-9]" placeholder="01:30:00"><div id="session-day"></div>`, () => {
+      const {ms, date} = readEdit();
       if (!Number.isFinite(ms) || ms < 1000 || !Number.isFinite(date.getTime())) throw Error('Informe uma data e duração válidas, de pelo menos um segundo.');
       if (date > Date.now()) throw Error('O estudo não pode começar no futuro.');
-      return change(() => Object.assign(state.sessions.find(x => x.id === s.id), {folderId:$('#session-folder').value,description:$('#session-description').value.trim(),startedAt:date.toISOString(),duration:ms}));
+      const choice = dayChoice(date.toISOString(), date.getTime() + ms);
+      const picked = document.querySelector('input[name="record-day"]:checked')?.value;
+      return change(() => {
+        const record = Object.assign(state.sessions.find(x => x.id === s.id), {folderId:$('#session-folder').value,description:$('#session-description').value.trim(),startedAt:date.toISOString(),duration:ms});
+        if (choice && picked === choice[1]) record.day = picked; else delete record.day;
+      });
     });
+    function readEdit() {
+      const parts = $('#session-duration').value.split(':').map(Number);
+      return {ms: (parts[0]*3600+parts[1]*60+parts[2])*1000, date: new Date($('#session-date').value)};
+    }
+    function updateDay() {
+      const {ms, date} = readEdit();
+      const current = document.querySelector('input[name="record-day"]:checked')?.value || recordDay(s);
+      const choice = Number.isFinite(ms) && ms > 0 && Number.isFinite(date.getTime()) ? dayChoice(date.toISOString(), date.getTime() + ms) : null;
+      $('#session-day').innerHTML = choice ? dayRadios(choice, choice.includes(current) ? current : choice[0]) : '';
+    }
+    $('#session-duration').oninput = $('#session-date').oninput = updateDay;
+    updateDay();
   }
   if (remove) {
     modal('Mover registro para a lixeira?', '<p>Este registro sairá do histórico e dos totais. Você pode restaurá-lo pela lixeira em até 15 dias.</p>', () => {
