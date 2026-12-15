@@ -27,10 +27,11 @@ async function open(file='index.html', data=base()) {
     if(cache.has(url.href))return cache.get(url.href);
     const module=new SourceTextModule(await readFile(url,'utf8'),{context,identifier:url.href});
     cache.set(url.href,module);
-    await module.link((specifier,parent)=>load(new URL(specifier,parent.identifier)));
     return module;
   }
-  await (await load(new URL('app.js',root))).evaluate();
+  const app=await load(new URL('app.js',root));
+  await app.link((specifier,parent)=>load(new URL(specifier,parent.identifier)));
+  await app.evaluate();
   return {w, $:s=>w.document.querySelector(s), $$:s=>[...w.document.querySelectorAll(s)], state:()=>JSON.parse(w.localStorage.getItem(key)), advance:ms=>{time+=ms;tick();}, close:()=>w.close()};
 }
 function input(ui, selector, value) {const field=ui.$(selector);field.value=value;field.dispatchEvent(new ui.w.Event('input',{bubbles:true}));}
