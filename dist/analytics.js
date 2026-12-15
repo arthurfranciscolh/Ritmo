@@ -112,7 +112,7 @@ export function toCSV(records, folders) {
     if (/^[\s]*[=+@-]/.test(text) || /^[\t\r\n]/.test(text)) text = `'${text}`;
     return `"${text.replaceAll('"','""')}"`;
   };
-  const rows = [['Sessão','Assunto','Início (ISO com fuso UTC)','Data local','Duração (segundos)','Duração (minutos)'],
+  const rows = [['Matéria','Assunto','Início (ISO com fuso UTC)','Data local','Duração (segundos)','Duração (minutos)'],
     ...records.map(s => [names.get(s.folderId) || '',s.description,s.startedAt,entryDayKey(s),Math.round(s.duration/1000),(s.duration/60000).toFixed(2).replace('.',',')])];
   return '\uFEFF'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
 }

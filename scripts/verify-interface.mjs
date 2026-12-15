@@ -109,7 +109,7 @@ test('pasta da sessão ativa não pode ser excluída',async()=>{
   const state=base();state.active={folderId:'math',description:'',startedAt:new Date().toISOString(),accumulated:2000,runningSince:null};
   const ui=await open('pastas.html',state);try {
     ui.$('[data-edit-folder]').click();ui.$('#remove-folder').click();
-    assert.match(ui.$('#form-error').textContent,/Encerre a sessão/);assert.equal(ui.state().folders.length,1);assert.ok(ui.state().active);
+    assert.match(ui.$('#form-error').textContent,/Encerre o estudo/);assert.equal(ui.state().folders.length,1);assert.ok(ui.state().active);
   }finally{ui.close();}
 });
 
@@ -144,6 +144,22 @@ test('voltar à página fecha editores vinculados ao estado antigo',async()=>{
     ui.$('[data-edit-folder]').click();input(ui,'#folder-name','Álgebra');submit(ui);
     assert.equal(ui.state().folders[0].name,'Álgebra');
   }finally{ui.close();}
+});
+
+test('abas Sessões e Matérias, frase e vocabulário de matéria',async()=>{
+  const ui=await open();try {
+    assert.deepEqual(ui.$$('nav a').map(a=>a.querySelector('span:last-child').textContent),['Cronômetro','Sessões','Matérias','Estatísticas']);
+    assert.equal(ui.$('.timer-intro p').textContent,'Com foco e determinação, não há objetivo que não possa ser alcançado.');
+    assert.equal(ui.$('label[for="timer-folder"]').textContent,'Matéria');
+  }finally{ui.close();}
+  const history=await open('historico.html');try {
+    assert.equal(history.$('#history-filter option').textContent,'Todas as matérias');
+    assert.match(history.$('h1').textContent,/Suas sessões/);
+  }finally{history.close();}
+  const folders=await open('pastas.html');try {
+    assert.match(folders.$('h1').textContent,/Suas matérias/);assert.match(folders.$('#new-folder').textContent,/Nova matéria/);
+    assert.doesNotMatch(folders.$('main').textContent,/[Ss]ess(ão|ões)/);
+  }finally{folders.close();}
 });
 
 function withTrash(){const state=base();const at=Date.now()-86400000;state.trash=[

@@ -74,7 +74,7 @@ function symbolMarkup(f) {
   return `<span class="session-symbol" aria-hidden="true">${symbol.startsWith('icon:') ? icon(symbol.slice(5)) : escape(symbol)}</span>`;
 }
 function options(selected, all = false) {
-  return (all ? '<option value="">Todas as sessões</option>' : '') + state.folders.map(f => `<option value="${escape(f.id)}" ${selected === f.id ? 'selected' : ''}>${escape(f.name)}</option>`).join('');
+  return (all ? '<option value="">Todas as matérias</option>' : '') + state.folders.map(f => `<option value="${escape(f.id)}" ${selected === f.id ? 'selected' : ''}>${escape(f.name)}</option>`).join('');
 }
 function render() {
   if (pruneTrash(state)) persist();
@@ -86,7 +86,7 @@ function render() {
   $('#today-label').textContent = new Intl.DateTimeFormat('pt-BR', {day: 'numeric', month: 'long'}).format(new Date());
   const totals = periodTotals(state.sessions);
   if (page === 'timer') {
-    $('#timer-folder').innerHTML = state.folders.length ? options(state.active?.folderId || state.selected) : '<option value="">Nenhuma sessão criada</option>';
+    $('#timer-folder').innerHTML = state.folders.length ? options(state.active?.folderId || state.selected) : '<option value="">Nenhuma matéria criada</option>';
     $('#timer-symbol').innerHTML = symbolMarkup(folder($('#timer-folder').value));
     $('#timer-folder').disabled = !!state.active || !state.folders.length;
     $('#description').value = state.active ? state.active.description : (state.draft || '');
@@ -107,7 +107,7 @@ function render() {
 function renderFolders() {
   $('#empty-folders').hidden = state.folders.length > 0;
   $('#folder-list').innerHTML = state.folders.map(f => {
-    return `<article class="folder-card panel" style="--folder-color:${f.color}"><div class="folder-card-top">${symbolMarkup(f)}<button class="icon-button" data-edit-folder="${escape(f.id)}" aria-label="Editar sessão ${escape(f.name)}">${icon('edit')}</button></div><h2>${escape(f.name)}</h2><div class="folder-card-bottom"><button class="folder-pick" data-folder="${escape(f.id)}" aria-label="Estudar ${escape(f.name)}">Estudar ${icon('arrow')}</button></div></article>`;
+    return `<article class="folder-card panel" style="--folder-color:${f.color}"><div class="folder-card-top">${symbolMarkup(f)}<button class="icon-button" data-edit-folder="${escape(f.id)}" aria-label="Editar matéria ${escape(f.name)}">${icon('edit')}</button></div><h2>${escape(f.name)}</h2><div class="folder-card-bottom"><button class="folder-pick" data-folder="${escape(f.id)}" aria-label="Estudar ${escape(f.name)}">Estudar ${icon('arrow')}</button></div></article>`;
   }).join('');
 }
 function renderHistory() {
@@ -127,8 +127,8 @@ function renderHistory() {
     return `<tr><td><span class="record-name">${symbolMarkup(f)}${escape(f.name)}</span><small>${escape(s.description || 'Registro de estudo')}</small></td><td>${date.toLocaleDateString('pt-BR', {day:'2-digit', month:'short', year:'numeric'})}<small>${date.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}</small></td><td>${clock(s.duration)}</td><td><div class="row-actions"><button class="icon-button" data-edit-session="${escape(s.id)}" aria-label="Editar registro de ${escape(f.name)}">${icon('edit')}</button><button class="icon-button danger" data-delete-session="${escape(s.id)}" aria-label="Excluir registro de ${escape(f.name)}">${icon('trash')}</button></div></td></tr>`;
   }).join('');
   $('#empty-history').hidden = sessions.length > 0;
-  $('#empty-history h2').textContent = selectedDate ? 'Nenhum registro nesta data.' : filter ? 'Nenhum registro nesta sessão.' : 'Seu primeiro estudo começa agora.';
-  $('#empty-history p').textContent = selectedDate ? (filter ? 'Escolha outra data ou sessão para consultar seus estudos.' : 'Escolha outra data ou limpe o filtro para ver os demais estudos.') : 'Os estudos concluídos aparecerão aqui.';
+  $('#empty-history h2').textContent = selectedDate ? 'Nenhum registro nesta data.' : filter ? 'Nenhum registro nesta matéria.' : 'Seu primeiro estudo começa agora.';
+  $('#empty-history p').textContent = selectedDate ? (filter ? 'Escolha outra data ou matéria para consultar seus estudos.' : 'Escolha outra data ou limpe o filtro para ver os demais estudos.') : 'Os estudos concluídos aparecerão aqui.';
   $('#empty-history .text-link').hidden = !!selectedDate;
   $('#history-count').textContent = `${sessions.length} ${sessions.length === 1 ? 'registro' : 'registros'}`;
   $('#show-more').hidden = sessions.length <= limit;
@@ -141,7 +141,7 @@ function renderTrash() {
     const expires = new Date(item.deletedAt + RETENTION);
     const remaining = Math.ceil((expires.getTime() - Date.now()) / 86400000);
     const record = item.sessions[0];
-    const detail = item.kind === 'group' ? `Sessão · ${item.sessions.length} ${item.sessions.length === 1 ? 'registro' : 'registros'}` : `${record.description ? `${item.folder.name} · ` : ''}${clock(record.duration)} · ${new Date(record.startedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`;
+    const detail = item.kind === 'group' ? `Matéria · ${item.sessions.length} ${item.sessions.length === 1 ? 'registro' : 'registros'}` : `${record.description ? `${item.folder.name} · ` : ''}${clock(record.duration)} · ${new Date(record.startedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`;
     const deleted = new Date(item.deletedAt).toLocaleDateString('pt-BR', {day:'numeric', month:'short'});
     return `<article class="trash-item">${symbolMarkup(item.folder)}<div class="trash-description"><h3>${escape(item.kind === 'group' ? item.folder.name : record.description || item.folder.name)}</h3><p>${escape(detail)}</p><small>Excluído em ${escape(deleted)} · expira em ${remaining} ${remaining === 1 ? 'dia' : 'dias'}</small></div><div class="trash-actions"><button class="secondary" data-restore="${escape(item.id)}" aria-label="Restaurar ${escape(item.folder.name)}">Restaurar</button><button class="text-button danger" data-purge="${escape(item.id)}" aria-label="Excluir para sempre ${escape(item.folder.name)}">Excluir para sempre</button></div></article>`;
   }).join('');
@@ -202,7 +202,7 @@ if (page === 'timer') {
       state.active = null;
       state.draft = '';
     });
-    if (saved) { $('#subject-details').open = false; toast('Estudo salvo no histórico. Bom estudo!'); }
+    if (saved) { $('#subject-details').open = false; toast('Estudo salvo nas sessões. Bom estudo!'); }
     return saved;
   }
   $('#description').addEventListener('input', () => {
@@ -262,16 +262,16 @@ function editFolder(id) {
   const f = folder(id);
   let selectedSymbol = validSymbol(f?.symbol) ? f.symbol : 'icon:book';
   const choices = [...iconChoices.map(([name,label]) => [`icon:${name}`,label]), ...emojiChoices];
-  modal(f ? 'Editar sessão' : 'Nova sessão', `
-    <label for="folder-name">Nome da sessão</label><input id="folder-name" maxlength="50" required value="${escape(f?.name || '')}" placeholder="Ex.: Inglês">
-    <fieldset class="symbol-fieldset"><legend>Ícone da sessão</legend><div class="symbol-options">${choices.map(([value,label]) => `<button type="button" class="symbol-choice" data-symbol="${escape(value)}" aria-label="${label}" aria-pressed="${selectedSymbol === value}">${symbolMarkup({symbol:value})}</button>`).join('')}</div></fieldset>
+  modal(f ? 'Editar matéria' : 'Nova matéria', `
+    <label for="folder-name">Nome da matéria</label><input id="folder-name" maxlength="50" required value="${escape(f?.name || '')}" placeholder="Ex.: Inglês">
+    <fieldset class="symbol-fieldset"><legend>Ícone da matéria</legend><div class="symbol-options">${choices.map(([value,label]) => `<button type="button" class="symbol-choice" data-symbol="${escape(value)}" aria-label="${label}" aria-pressed="${selectedSymbol === value}">${symbolMarkup({symbol:value})}</button>`).join('')}</div></fieldset>
     <label for="custom-emoji">Seu próprio emoji</label><div class="emoji-input-row"><input id="custom-emoji" maxlength="200" placeholder="Cole um emoji ou U+1F680" aria-describedby="emoji-help emoji-error" value="${selectedSymbol.startsWith('icon:') ? '' : escape(selectedSymbol)}"><span id="emoji-preview" class="emoji-preview" aria-label="Prévia do ícone">${symbolMarkup({symbol:selectedSymbol})}</span></div>
     <p id="emoji-help" class="field-help">Cole qualquer emoji ou seu código Unicode. Ex.: 🧠, U+1F9E0 ou U+1F469 U+200D U+1F4BB.</p><p id="emoji-error" class="field-error" role="status"></p>
-    <fieldset class="symbol-fieldset color-fieldset"><legend>Cor da sessão</legend><div class="swatches">${colors.map((c,i) => `<label class="color-swatch" title="${colorNames[i]}"><input type="radio" name="color" value="${c}" ${(f?.color || colors[0]).toLowerCase() === c ? 'checked' : ''} aria-label="${colorNames[i]}"><span class="swatch-disc" style="--swatch-color:${c}" aria-hidden="true">${icon('check')}</span></label>`).join('')}</div><div class="custom-color-row"><label for="session-color">Cor personalizada</label><span id="selected-color-value">${f?.color || colors[0]}</span><input type="color" id="session-color" value="${f?.color || colors[0]}" aria-describedby="color-help"></div><p id="color-help" class="field-help">Escolha uma cor da paleta ou crie a sua.</p></fieldset>
-    ${f ? '<button type="button" id="remove-folder" class="text-button danger">Excluir esta sessão…</button>' : ''}`, () => {
+    <fieldset class="symbol-fieldset color-fieldset"><legend>Cor da matéria</legend><div class="swatches">${colors.map((c,i) => `<label class="color-swatch" title="${colorNames[i]}"><input type="radio" name="color" value="${c}" ${(f?.color || colors[0]).toLowerCase() === c ? 'checked' : ''} aria-label="${colorNames[i]}"><span class="swatch-disc" style="--swatch-color:${c}" aria-hidden="true">${icon('check')}</span></label>`).join('')}</div><div class="custom-color-row"><label for="session-color">Cor personalizada</label><span id="selected-color-value">${f?.color || colors[0]}</span><input type="color" id="session-color" value="${f?.color || colors[0]}" aria-describedby="color-help"></div><p id="color-help" class="field-help">Escolha uma cor da paleta ou crie a sua.</p></fieldset>
+    ${f ? '<button type="button" id="remove-folder" class="text-button danger">Excluir esta matéria…</button>' : ''}`, () => {
       const name = $('#folder-name').value.trim();
-      if (!name) throw Error('Digite um nome para a sessão.');
-      if (state.folders.some(x => x.id !== id && x.name.toLocaleLowerCase() === name.toLocaleLowerCase())) throw Error('Já existe uma sessão com esse nome.');
+      if (!name) throw Error('Digite um nome para a matéria.');
+      if (state.folders.some(x => x.id !== id && x.name.toLocaleLowerCase() === name.toLocaleLowerCase())) throw Error('Já existe uma matéria com esse nome.');
       const custom = $('#custom-emoji').value.trim();
       if (custom && !parseEmoji(custom)) throw Error('Cole um único emoji ou um código Unicode válido, como U+1F680.');
       const symbol = custom ? parseEmoji(custom) : selectedSymbol;
@@ -314,24 +314,24 @@ function editFolder(id) {
     preview(input ? parsed : selectedSymbol);
   };
   if (f) $('#remove-folder').onclick = () => {
-    if (state.active?.folderId === id) { $('#form-error').textContent = 'Encerre a sessão de estudo em andamento antes de excluí-la.'; return; }
+    if (state.active?.folderId === id) { $('#form-error').textContent = 'Encerre o estudo em andamento antes de excluir esta matéria.'; return; }
     $('#modal').close();
     const count = state.sessions.filter(s => s.folderId === id).length;
-    modal('Mover sessão para a lixeira?', `<p>A sessão <strong>${escape(f.name)}</strong> e seus <strong>${count} registros</strong> sairão dos totais. Você pode restaurar tudo pela lixeira do histórico em até 15 dias.</p>`, () => {
+    modal('Mover matéria para a lixeira?', `<p>A matéria <strong>${escape(f.name)}</strong> e seus <strong>${count} registros</strong> sairão dos totais. Você pode restaurar tudo pela lixeira das sessões em até 15 dias.</p>`, () => {
       const saved = change(() => deleteGroup(state,id));
-      if (saved) toast('Sessão movida para a lixeira do histórico por 15 dias.');
+      if (saved) toast('Matéria movida para a lixeira das sessões por 15 dias.');
       return saved;
     }, 'Mover para lixeira');
   };
 }
 if ($('#new-folder')) $('#new-folder').onclick=()=>editFolder();
-if ($('#folder-list')) $('#folder-list').onclick=e=>{const edit=e.target.closest('[data-edit-folder]'),pick=e.target.closest('[data-folder]');if(edit)editFolder(edit.dataset.editFolder);if(pick){if(state.active){toast('Encerre o estudo atual para escolher outra sessão.');return;}if(change(()=>state.selected=pick.dataset.folder)) location.href='index.html';}};
+if ($('#folder-list')) $('#folder-list').onclick=e=>{const edit=e.target.closest('[data-edit-folder]'),pick=e.target.closest('[data-folder]');if(edit)editFolder(edit.dataset.editFolder);if(pick){if(state.active){toast('Encerre o estudo atual para escolher outra matéria.');return;}if(change(()=>state.selected=pick.dataset.folder)) location.href='index.html';}};
 function localDateValue(iso){const d=new Date(iso);const z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;}
 if ($('#sessions')) $('#sessions').onclick = e => {
   const edit = e.target.closest('[data-edit-session]'), remove = e.target.closest('[data-delete-session]');
   if (edit) {
     const s = state.sessions.find(x => x.id === edit.dataset.editSession);
-    modal('Editar registro', `<label for="session-folder">Sessão</label><select id="session-folder">${options(s.folderId)}</select><label for="session-description">Assunto (opcional)</label><input id="session-description" maxlength="200" value="${escape(s.description)}"><label for="session-date">Data e hora de início</label><input type="datetime-local" id="session-date" required value="${localDateValue(s.startedAt)}"><label for="session-duration">Duração (horas:minutos:segundos)</label><input id="session-duration" required value="${clock(s.duration)}" pattern="[0-9]+:[0-5][0-9]:[0-5][0-9]" placeholder="01:30:00"><div id="session-day"></div>`, () => {
+    modal('Editar registro', `<label for="session-folder">Matéria</label><select id="session-folder">${options(s.folderId)}</select><label for="session-description">Assunto (opcional)</label><input id="session-description" maxlength="200" value="${escape(s.description)}"><label for="session-date">Data e hora de início</label><input type="datetime-local" id="session-date" required value="${localDateValue(s.startedAt)}"><label for="session-duration">Duração (horas:minutos:segundos)</label><input id="session-duration" required value="${clock(s.duration)}" pattern="[0-9]+:[0-5][0-9]:[0-5][0-9]" placeholder="01:30:00"><div id="session-day"></div>`, () => {
       const {ms, date} = readEdit();
       if (!Number.isFinite(ms) || ms < 1000 || !Number.isFinite(date.getTime())) throw Error('Informe uma data e duração válidas, de pelo menos um segundo.');
       if (date > Date.now()) throw Error('O estudo não pode começar no futuro.');
@@ -356,7 +356,7 @@ if ($('#sessions')) $('#sessions').onclick = e => {
     updateDay();
   }
   if (remove) {
-    modal('Mover registro para a lixeira?', '<p>Este registro sairá do histórico e dos totais. Você pode restaurá-lo pela lixeira em até 15 dias.</p>', () => {
+    modal('Mover registro para a lixeira?', '<p>Este registro sairá das sessões e dos totais. Você pode restaurá-lo pela lixeira em até 15 dias.</p>', () => {
       const saved = change(() => deleteRecord(state,remove.dataset.deleteSession));
       if (saved) toast('Registro guardado na lixeira por 15 dias.');
       return saved;

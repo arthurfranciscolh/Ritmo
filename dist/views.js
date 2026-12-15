@@ -31,15 +31,15 @@ export function icon(name) {
 }
 export const pages = {
   timer: {label: 'Cronômetro', href: 'index.html', icon: 'timer'},
-  history: {label: 'Histórico', href: 'historico.html', icon: 'history'},
-  folders: {label: 'Sessões', href: 'pastas.html', icon: 'grid'},
+  history: {label: 'Sessões', href: 'historico.html', icon: 'history'},
+  folders: {label: 'Matérias', href: 'pastas.html', icon: 'grid'},
   stats: {label: 'Estatísticas', href: 'estatisticas.html', icon: 'chart'},
 };
 const views = {
   timer: `
     <section class="timer-view" aria-labelledby="page-title">
       <div class="timer-stage">
-        <div class="timer-intro"><h1 id="page-title">Comece a focar<span>.</span></h1><p>Com foco e determinação, não há objetivo inatingível.</p></div>
+        <div class="timer-intro"><h1 id="page-title">Comece a focar<span>.</span></h1><p>Com foco e determinação, não há objetivo que não possa ser alcançado.</p></div>
         <span id="timer-status" class="pill" role="status" hidden></span>
         <div class="clock-area"><div id="clock" role="timer" aria-label="Tempo do estudo">00:00:00</div></div>
         <div class="timer-actions"><button id="toggle-timer" class="primary">${icon('play')} Iniciar estudo</button><button id="finish-timer" class="secondary" hidden>${icon('stop')} Encerrar</button></div>
@@ -47,8 +47,8 @@ const views = {
       </div>
       <aside class="timer-side" aria-label="Configuração do estudo">
         <div class="session-fields">
-          <label for="timer-folder">Sessão de estudo</label><div class="select-wrap"><span id="timer-symbol" class="select-symbol">${icon('book')}</span><select id="timer-folder"></select></div>
-          <a id="create-first-folder" href="pastas.html" class="empty-folder-link" hidden>Criar minha primeira sessão ${icon('arrow')}</a>
+          <label for="timer-folder">Matéria</label><div class="select-wrap"><span id="timer-symbol" class="select-symbol">${icon('book')}</span><select id="timer-folder"></select></div>
+          <a id="create-first-folder" href="pastas.html" class="empty-folder-link" hidden>Criar minha primeira matéria ${icon('arrow')}</a>
           <details id="subject-details"><summary>Adicionar assunto <span>opcional</span></summary><label for="description" class="sr-only">Assunto do estudo</label><input id="description" maxlength="200" placeholder="O que você vai estudar?"></details>
         </div>
         <div class="today-summary"><span>Seu foco hoje</span><strong id="today-total">0h 00min</strong></div>
@@ -57,19 +57,19 @@ const views = {
     </section>`,
   history: `
     <section class="content-view" aria-labelledby="page-title">
-      <div class="page-heading history-heading"><div><h1 id="page-title">Seu histórico<span>.</span></h1><p>Olhe quanto tempo você se manteve no FOCO!</p></div><button id="toggle-trash" class="secondary" aria-haspopup="dialog" aria-expanded="false" aria-controls="trash-dialog">${icon('trash')} Lixeira <span id="trash-count" class="count-badge">0</span></button></div>
+      <div class="page-heading history-heading"><div><h1 id="page-title">Suas sessões<span>.</span></h1><p>Olhe quanto tempo você se manteve no FOCO!</p></div><button id="toggle-trash" class="secondary" aria-haspopup="dialog" aria-expanded="false" aria-controls="trash-dialog">${icon('trash')} Lixeira <span id="trash-count" class="count-badge">0</span></button></div>
       <div class="history-date-navigation"><div class="history-day-switcher" role="group" aria-label="Data do histórico"><button type="button" id="previous-history-day" class="icon-button" aria-label="Dia anterior">${icon('arrow')}</button><button type="button" id="toggle-history-date" class="secondary" aria-expanded="false" aria-controls="history-date-panel" aria-label="Escolher data do histórico">${icon('calendar')}<span id="history-date-label" aria-live="polite">Hoje</span></button><button type="button" id="next-history-day" class="icon-button" aria-label="Próximo dia">${icon('arrow')}</button></div><button type="button" id="clear-history-date" class="icon-button" aria-label="Limpar filtro de data" title="Limpar data" hidden>${icon('close')}</button></div>
       <dialog id="trash-dialog" class="trash-dialog" aria-labelledby="trash-title"><div class="trash-heading"><div><h2 id="trash-title">Lixeira</h2><p>O que você exclui fica aqui por 15 dias.</p></div><button type="button" id="close-trash" class="icon-button" aria-label="Fechar lixeira">${icon('close')}</button></div><div id="trash-list" class="trash-list"></div><p id="empty-trash" class="trash-empty">A lixeira está vazia.</p></dialog>
-      <div class="section-toolbar history-toolbar"><span id="history-count" role="status"></span><label class="filter-label" for="history-filter">Sessão<select id="history-filter"><option value="">Todas as sessões</option></select></label></div>
+      <div class="section-toolbar history-toolbar"><span id="history-count" role="status"></span><label class="filter-label" for="history-filter">Matéria<select id="history-filter"><option value="">Todas as matérias</option></select></label></div>
       <input type="hidden" id="history-date"><div id="history-date-panel" class="history-date-panel" role="dialog" aria-label="Escolher data do histórico" hidden></div>
       <div class="table-wrap"><table><caption class="sr-only">Registros de estudo concluídos</caption><thead><tr><th scope="col">SESSÃO / ASSUNTO</th><th scope="col">DATA</th><th scope="col">DURAÇÃO</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="sessions"></tbody></table><div id="empty-history" class="empty">${icon('history')}<h2>Seu primeiro estudo começa agora.</h2><p>Os estudos concluídos aparecerão aqui.</p><a href="index.html" class="text-link">Ir para o cronômetro ${icon('arrow')}</a></div></div>
       <div class="history-footer"><button id="show-more" class="secondary" hidden>Mostrar mais registros</button></div>
     </section>`,
   folders: `
     <section class="content-view" aria-labelledby="page-title">
-      <div class="page-heading"><div><h1 id="page-title">Suas sessões<span>.</span></h1><p>Organize o que você estuda, do seu jeito.</p></div><button id="new-folder" class="primary">${icon('plus')} Nova sessão</button></div>
+      <div class="page-heading"><div><h1 id="page-title">Suas matérias<span>.</span></h1><p>Organize o que você estuda, do seu jeito.</p></div><button id="new-folder" class="primary">${icon('plus')} Nova matéria</button></div>
       <div id="folder-list" class="folder-grid"></div>
-      <div id="empty-folders" class="empty panel" hidden>${icon('grid')}<h2>O que você quer aprender?</h2><p>Crie sua primeira sessão no botão “Nova sessão”.</p></div>
+      <div id="empty-folders" class="empty panel" hidden>${icon('grid')}<h2>O que você quer aprender?</h2><p>Crie sua primeira matéria no botão “Nova matéria”.</p></div>
     </section>`,
   stats: statsMarkup,
 };
